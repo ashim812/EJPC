@@ -1132,7 +1132,7 @@
 	}
 
         let currentFetchedProduct = null;
-	let presetMargins = JSON.parse(localStorage.getItem('ejpc_preset_margins')) || { H: 30, L: 20, H_plain: 10, L_plain: 5 }; // Default Margins
+	let presetMargins = JSON.parse(localStorage.getItem('ejpc_preset_margins')) || { H: 25, L: 20, H_plain: 10, L_plain: 5 }; // Default Margins
         let profitMargins = { metal: presetMargins.H, stone: presetMargins.H };
 	let marginType = 'H';
         const DEFAULT_RATES = [
@@ -1464,7 +1464,7 @@
 	    let num = parseFloat(val);
 	    if (isNaN(num)) num = 0;
 	    if (num < 0) num = 0;
-	    if (num > 100) num = 100;
+	    if (num > 99.99) num = 99.99;
 	    const { hMargin, lMargin } = getEffectiveMetalRateAndMargins();
 	    if (num === hMargin) {
 	        marginType = 'H';
@@ -1576,7 +1576,7 @@
 			if (item.type === 'metal') {
 		            const margin = profitMargins.metal;
 		            metalCost += cost;
-		            metalMarginTotal += cost * (1 + margin / 100);
+		            metalMarginTotal += cost / (1 - margin / 100);
 		        }
 	            }
 	        }
@@ -1610,7 +1610,7 @@
 	    const makingChargePct = (makingCharge / totalWithmarginOnly) * 100;
 	    profitEl.innerText = `${profitAmt.toLocaleString('en-IN', {minimumFractionDigits: 0, maximumFractionDigits: 0})}`;
 	    if (baseTotal > 0) {
-	        const profitPct = (profitAmt / baseTotal) * 100;
+	        const profitPct = (profitAmt / (runningTotal - taxAmount)) * 100;
 	        pctEl.innerText = `(${profitPct.toFixed(2)}%)`;
 		makingChargePctEl.innerText = `${makingChargePct.toFixed(2)}%`;
 	    } else {
@@ -1680,7 +1680,7 @@
                     const price = rate.price || 0;
                     const cost = item.type === 'stone' ? (item.weight * (item.manualPrice || 0)) : (item.weight * price);             
 		    const margin = item.type === 'metal' ? profitMargins.metal : profitMargins.stone;
-	            const priceWithMargin = cost * (1 + margin/100);
+	            const priceWithMargin = cost / (1 - margin/100);
                     total += priceWithMargin;
                 }
             });
@@ -2243,10 +2243,10 @@
             const uniqueMap = new Map();            // Map to store unique entries. Key: Type + Name (lowercase)
             const typeIdx = headers.indexOf('type');
             const nameIdx = headers.indexOf('name');
-            const rateIdx = headers.indexOf('rate');
+            const settedRateIdx = headers.indexOf('setted');
 	    const plainRateIdx = headers.indexOf('plain');
-            if (typeIdx === -1 || nameIdx === -1 || rateIdx === -1 || plainRateIdx === -1) {
-                showToast("Sheet must have 'Type', 'Name', 'Rate', 'Plain' columns");
+            if (typeIdx === -1 || nameIdx === -1 || settedRateIdx === -1 || plainRateIdx === -1) {
+                showToast("Sheet must have 'Type', 'Name', 'Setted', 'Plain' columns");
                 return [];
             }
             for (let i = 1; i < lines.length; i++) {
@@ -2255,7 +2255,7 @@
                 const currentline = splitLine(line);                 
                 const typeRaw = currentline[typeIdx]?.trim().toLowerCase();
                 const name = currentline[nameIdx]?.trim();
-                let rateStr = currentline[rateIdx]?.trim();
+                let rateStr = currentline[settedRateIdx]?.trim();
 		let plainRateStr = currentline[plainRateIdx]?.trim();
                 if (typeRaw && name) {
                     let type = '';
@@ -2901,7 +2901,7 @@
                     const price = rate.price || 0;
                     const cost = item.type === 'stone' ? (item.weight * (item.manualPrice || 0)) : (item.weight * price);
                     const margin = item.type === 'metal' ? profitMargins.metal : profitMargins.stone;
-		    const priceWithMargin = cost * (1 + margin/100);
+		    const priceWithMargin = cost / (1 - margin/100);
 		    if (priceWithMargin <= 0) return;
                     if (item.type === 'stone' && item.manualPrice <= 0) return;
                     total += priceWithMargin;
@@ -2911,7 +2911,7 @@
 		    }                    
                     const unit = item.type === 'metal' ? 'g' : 'ct';
 		    const baseRate = item.type === 'stone' ? (item.manualPrice || 0) : price;
-            	    const rateWithMargin = baseRate * (1 + margin/100);
+            	    const rateWithMargin = baseRate / (1 - margin/100);
             	    const displayRate = rateWithMargin / 1000;
 		    const weightDisplay = item.type === 'metal' ? item.weight.toFixed(3) : item.weight.toFixed(2);
                     if(item.type === 'metal') {
@@ -3088,7 +3088,7 @@
                     const price = rate.price || 0;
                     const cost = item.type === 'stone' ? (item.weight * (item.manualPrice || 0)) : (item.weight * price);                    
                     const margin = item.type === 'metal' ? profitMargins.metal : profitMargins.stone;
-		    const priceWithMargin = cost * (1 + margin/100);
+		    const priceWithMargin = cost / (1 - margin/100);
 		    if (priceWithMargin <= 0) return;
                     if (item.type === 'stone' && item.manualPrice <= 0) return;
                     total += priceWithMargin;                    
@@ -3381,7 +3381,7 @@
 	            const price = item.type === 'stone' ? (item.manualPrice || 0) : (rate ? rate.price : 0);
 	            const margin = quote.margin;
 	            const cost = item.weight * price;
-	            const final = cost * (1 + margin/100);
+	            const final = cost / (1 - margin/100);
 		    grossTotal += final;
 	            html += `
 	                <div class="flex justify-between items-center p-2 rounded">
