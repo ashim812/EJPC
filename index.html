@@ -877,26 +877,6 @@
         </div>
     </div>
 </div>
-
-<div id="name-popup" class="modal fixed inset-0 z-[80] flex items-center justify-center bg-black bg-opacity-60 backdrop-blur-sm p-4">
-    <div class="modal-content glass-panel w-full max-w-xs rounded-2xl flex flex-col gap-5 p-6 shadow-2xl border border-gray-600 relative overflow-hidden">      
-        <h3 class="text-center text-[var(--text-main)] font-bold text-lg tracking-wide">Item Name</h3>        
-        <div class="relative w-full group">
-            <input type="text" id="popup-item-name" list="name-history-list" 
-                class="w-full bg-[var(--input-bg)] text-[var(--text-main)] border border-[var(--border-color)] rounded-none pl-3 pr-5 py-3 focus:outline-none focus:border-[var(--gold-primary)] focus:ring-1 focus:ring-[var(--gold-primary)] transition-all shadow-inner placeholder-gray-500 font-medium"
-                placeholder="Enter Item Name..." autocomplete="off">
-            <datalist id="name-history-list"></datalist>
-        </div>
-        <div class="flex justify-center gap-8 mt-1">
-             <button onclick="rejectName()" class="w-12 h-12 rounded-full border border-red-500/30 text-red-500 bg-red-500/5 hover:bg-red-500 hover:text-white transition-all flex items-center justify-center text-xl shadow-lg active:scale-90" title="Share without Name">
-                <i class="fas fa-times"></i>
-            </button>
-             <button onclick="confirmName()" class="w-12 h-12 rounded-full border border-green-500/30 text-green-500 bg-green-500/5 hover:bg-green-500 hover:text-white transition-all flex items-center justify-center text-xl shadow-lg active:scale-90" title="Add Name & Share">
-                <i class="fas fa-check"></i>
-            </button>
-        </div>
-    </div>
-</div>
     
     <div id="share-addons-modal" class="modal fixed inset-0 z-[60] flex items-center justify-center bg-black bg-opacity-80 backdrop-blur-sm p-4">
         <div class="modal-content glass-panel w-full max-w-xs rounded-2xl flex flex-col shadow-2xl border border-gray-700">
@@ -1627,7 +1607,6 @@
 	        { id: 'product-modal', close: closeProductModal },
 		{ id: 'tax-settings-modal', close: toggleTaxSettings },
 	        { id: 'share-addons-modal', close: toggleShareAddons },
-	        { id: 'name-popup', close: closeNamePopup },
 		{ id: 'history-modal', close: toggleHistory },
 		{ id: 'scanner-modal', close: toggleScanner },
 		{ id: 'quote-details-modal', close: closeQuoteDetails },
@@ -3139,51 +3118,17 @@
                 const convertedAmt = runningTotal * globalExchangeRate;
                 text += `\nEst. in ${globalTargetCode} : ${Math.ceil(convertedAmt).toLocaleString('en-US', {style: 'currency', currency: globalTargetCode, minimumFractionDigits: 0, maximumFractionDigits: 0}).replace(/([^\d\s])(\d)/, '$1 $2')}`;
             }	
-        tempShareString = text;
-        openNamePopup(); // Store text and Open Name Modal
+            tempShareString = text;
+            let finalText = tempShareString;
+	    if (confirm("Share with an item name?")) {
+	        const enteredName = prompt("Enter Item Name:", "");
+	        if (enteredName && enteredName.trim() !== "") {
+	            const cleanName = enteredName.trim();
+	            finalText = `${cleanName}\n\n${tempShareString}`;
+	        }
+	    }
+	    finalizeShare(finalText);
     	}
-
-    function openNamePopup() {	// Name Popup Functions
-        const modal = document.getElementById('name-popup');
-        const input = document.getElementById('popup-item-name');
-        loadNameHistory(); // Load previous inputs
-        input.value = '';  // Clear current input
-        modal.classList.add('active');
-    }
-
-    function closeNamePopup() { document.getElementById('name-popup').classList.remove('active'); }
-
-    function confirmName() {
-        const input = document.getElementById('popup-item-name');
-        const name = input.value.trim();        
-        if (name) {
-            saveNameHistory(name);
-            const finalText = `${name}\n\n${tempShareString}`;  // Add Name to the TOP of the text
-            finalizeShare(finalText);
-        } else {            
-            finalizeShare(tempShareString);
-        }
-	closeNamePopup();
-    }
-
-    function rejectName() {
-        finalizeShare(tempShareString);
-        closeNamePopup();
-    }
-
-    function saveNameHistory(val) {    // History Management (Local Storage)
-        let history = JSON.parse(localStorage.getItem('itemNameHistory') || "[]");     
-        history = history.filter(h => h !== val);   // Remove if exists (to move to top)    
-        history.unshift(val);    // Add to top 
-        if(history.length > 20) history.pop();       // Limit to last 20 items        
-        localStorage.setItem('itemNameHistory', JSON.stringify(history));
-    }
-
-    function loadNameHistory() {
-        const list = document.getElementById('name-history-list');
-        let history = JSON.parse(localStorage.getItem('itemNameHistory') || "[]");
-        list.innerHTML = history.map(h => `<option value="${h}">`).join('');
-    }
 
     async function finalizeShare(str) {    // Final Share Helper
 	if (navigator.share) {
@@ -3227,14 +3172,16 @@
 	    if(items.length === 0) {
 	        showToast("Calculator is empty!");
 	        return;
-	    }
-	    const totalEl = document.getElementById('display-total-price');
-	    const totalVal = totalEl ? totalEl.innerText : "0.00";	  
+	    }	  
 	    const count = quotationHistory.length + 1;
 	    const defaultName = `Quote #${count}`;  // Generate Default Name (e.g. Quote #1)
+	    const enteredName = prompt("Enter Saved Quotation Name:", "");
+	    const quoteName = enteredName.trim() !== "" ? enteredName.trim() : defaultName;
+	    const totalEl = document.getElementById('display-total-price');
+	    const totalVal = totalEl ? totalEl.innerText : "0.00";
 	    const quote = {
 	        id: Date.now(),
-	        name: defaultName,
+	        name: quoteName,
 	        date: new Date().toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: '2-digit', minute:'2-digit'}),
 	        total: totalVal,
 	        items: JSON.parse(JSON.stringify(items)),
@@ -3244,7 +3191,7 @@
 	    quotationHistory.unshift(quote);
 	    if(quotationHistory.length > 50) quotationHistory.pop(); // Limit to 50 items    
 	    localStorage.setItem('ejpc_quotations', JSON.stringify(quotationHistory));
-	    showToast("Quotation Saved!");
+	    showToast(`Saved as "${quoteName}"`);
 	}
 
 	function filterHistory() {
@@ -3303,7 +3250,6 @@
 	            <div onclick="loadQuotation(${q.id})" class="flex-grow cursor-pointer min-w-0 select-none">
                         <div class="flex justify-between items-start gap-2">
                             <div class="text-white font-bold text-base leading-tight whitespace-normal break-words flex-1 min-w-0" title="${displayName}">${displayName}</div>
-                            <div class="text-yellow-500 font-mono text-sm whitespace-nowrap flex-none pt-0.5">₹${q.total}</div>
 	                </div>
 	                <div class="text-[10px] text-gray-500 mt-1 truncate">
 	                    ${q.date} • ${metalCount}M / ${stoneCount}S
@@ -3425,8 +3371,8 @@
 	            <div class="flex justify-between items-center">
 	                <span class="text-white font-bold text-base">Edit Quote Details</span>
 			<div class="flex justify-between items-center gap-4">
-	                    <button onclick="showQuoteDetails(${quote.id})" class="text-xs text-gray-400 hover:text-white font-bold py-2 uppercase tracking-wider">Cancel</button>
-			    <button onclick="saveEditedQuote(${quote.id})" class="w-16 bg-green-600 hover:bg-green-500 text-white font-bold py-2 rounded-lg text-xs uppercase tracking-wider transition-colors">Save</button>
+	                    <button onclick="showQuoteDetails(${quote.id})" class="text-xs text-gray-400 hover:text-white font-bold py-2">Cancel</button>
+			    <button onclick="saveEditedQuote(${quote.id})" class="w-14 bg-green-600 hover:bg-green-500 text-white font-bold py-2 rounded-full text-xs uppercase tracking-wider transition-colors" style="color: white !important;">Save</button>
 			</div>
 	            </div>
 	            <div>
@@ -3543,9 +3489,7 @@
 	function deleteQuotation(e, id) {
 	    e.stopPropagation();
 	    const quote = quotationHistory.find(q => q.id === id);
-	    if (!quote) return;
-	    const label = quote.name || quote.date || "this saved quote";
-	    if(confirm('Delete "${label}"?')) {
+	    if(confirm(`Delete "${quote.name}"? This cannot be undone.`)) {
 	        quotationHistory = quotationHistory.filter(q => q.id !== id);
 	        localStorage.setItem('ejpc_quotations', JSON.stringify(quotationHistory));
 	        renderHistory();
