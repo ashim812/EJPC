@@ -3359,7 +3359,8 @@
 	        element.addEventListener('click', click);
 	    }
 
-	    function showQuoteDetails(id) {	    // SHOW DETAILS MODAL LOGIC
+	    function showQuoteDetails(id) {
+		editingQuoteId = null;
 	        const quote = quotationHistory.find(q => q.id === id);
 	        if (!quote) return;
 	        const content = document.getElementById('qd-content');
@@ -3367,9 +3368,14 @@
 	        const quoteHasStones = quote.items.some(i => i.type === 'stone' && i.weight > 0);
                 const isQuoteMetalsOnly = quote.items.some(i => i.type === 'metal' && i.weight > 0) && !quoteHasStones;
 	        let html = `
-	            <div class="flex flex-col gap-1">
-	                <span class="text-white text-lg font-bold">${quote.name}</span>
-	                <span class="text-xs text-gray-500">${quote.date}</span>
+	            <div class="flex justify-between items-start gap-2">
+		        <div class="flex flex-col gap-1">
+		            <span class="text-white text-lg font-bold">${quote.name}</span>
+		            <span class="text-xs text-gray-500">${quote.date}</span>
+		        </div>
+		        <button onclick="renderQuoteEditForm(${quote.id})" class="text-gray-400 hover:text-blue-400 p-2 rounded hover:bg-white/5 transition-colors" title="Edit Quote Details">
+		            <i class="fas fa-pen-to-square text-sm"></i>
+		        </button>
 	            </div>
 	            <div class="space-y-2">
 	        `;
@@ -3403,7 +3409,7 @@
 	                    <span class="text-green-400">-₹${discountAmount.toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</span>
 	                </div>
 	                 <div class="flex justify-between text-xs text-gray-400">
-	                    <span>Margin</span>
+	                    <span>Margin %</span>
 	                    <span>${quote.margin} %</span>
 	                </div>
 	                <div class="flex justify-between items-center mt-2">
@@ -3415,6 +3421,107 @@
 	        content.innerHTML = html;
 	        document.getElementById('quote-details-modal').classList.add('active');
 	    }
+
+	function renderQuoteEditForm(id) {
+	    const quote = quotationHistory.find(q => q.id === id);
+	    if (!quote) return;
+	    editingQuoteId = id;
+	    const content = document.getElementById('qd-content');
+	    const quoteHasStones = quote.items.some(i => i.type === 'stone' && i.weight > 0);
+	    const isQuoteMetalsOnly = quote.items.some(i => i.type === 'metal' && i.weight > 0) && !quoteHasStones;
+	    let itemsHtml = quote.items.map((item, idx) => {
+	        const rate = getEffectiveRateForItem(item, isQuoteMetalsOnly);
+	        const rawName = rate ? rate.name : (item.type === 'metal' ? 'Unknown Metal' : 'Unknown Stone');
+	        const name = item.type === 'metal' ? getCleanMetalName(rawName) : rawName;
+	        const unit = item.type === 'metal' ? 'g' : 'ct';
+	        const step = item.type === 'metal' ? '0.001' : '0.01';
+	        const stoneRateInput = item.type === 'stone' ? `
+	            <div class="flex items-center gap-1 mt-1">
+	                <span class="text-[10px] text-gray-400">Rate/ct (₹):</span>
+	                <input type="number" step="any" min="0" data-edit-stone-rate="${idx}" value="${item.manualPrice || 0}" class="w-24 bg-gray-900 border border-gray-600 rounded px-2 py-0.5 text-xs text-white focus:border-yellow-500 focus:outline-none">
+	            </div>
+	        ` : '';
+	        return `
+	            <div class="p-2 rounded bg-gray-800/60 border border-gray-700 flex justify-between items-center gap-2">
+	                <div class="flex flex-col">
+	                    <span class="text-gray-200 font-medium text-xs">${name}</span>
+	                    ${stoneRateInput}
+	                </div>
+	                <div class="flex items-center gap-1">
+	                    <input type="number" step="${step}" min="0" data-edit-wt="${idx}" value="${item.weight || 0}"
+	                        class="w-20 bg-gray-900 border border-gray-600 rounded px-2 py-1 text-xs text-right text-white focus:border-yellow-500 focus:outline-none">
+	                    <span class="text-[10px] text-gray-400">${unit}</span>
+	                </div>
+	            </div>
+	        `;
+	    }).join('');
+	    content.innerHTML = `
+	        <div class="space-y-3">
+	            <div class="flex justify-between items-center">
+	                <span class="text-white font-bold text-base">Edit Quote</span>
+	                <button onclick="showQuoteDetails(${quote.id})" class="text-xs text-gray-400 hover:text-white">Cancel</button>
+	            </div>
+	            <div>
+	                <label class="text-[10px] text-gray-400 uppercase block mb-1">Quote Name</label>
+	                <input type="text" id="edit-quote-name" value="${(quote.name || '').replace(/"/g, '&quot;')}" class="w-full bg-gray-900 border border-gray-600 rounded px-2.5 py-1.5 text-sm text-white focus:border-yellow-500 focus:outline-none">
+	            </div>
+	            <div class="grid grid-cols-2 gap-2">
+	                <div>
+	                    <label class="text-[10px] text-gray-400 uppercase block mb-1">Margin %</label>
+	                    <input type="number" id="edit-quote-margin" min="0" max="99.9" step="any" value="${quote.margin ?? 0}" class="w-full bg-gray-900 border border-gray-600 rounded px-2.5 py-1.5 text-sm text-white focus:border-yellow-500 focus:outline-none">
+	                </div>
+	                <div>
+	                    <label class="text-[10px] text-gray-400 uppercase block mb-1">Discount %</label>
+	                    <input type="number" id="edit-quote-discount" min="0" max="100" step="any" value="${quote.discountPercent ?? 0}" class="w-full bg-gray-900 border border-gray-600 rounded px-2.5 py-1.5 text-sm text-white focus:border-yellow-500 focus:outline-none">
+	                </div>
+	            </div>
+	            <div class="space-y-1.5">
+	                <label class="text-[10px] text-gray-400 uppercase block">Items</label>
+	                ${itemsHtml}
+	            </div>
+	            <button onclick="saveEditedQuote(${quote.id})"
+	                class="w-full bg-green-600 hover:bg-green-500 text-white font-bold py-2 rounded-lg text-xs uppercase tracking-wider transition-colors">
+	                Save
+	            </button>
+	        </div>
+	    `;
+	}
+
+	function saveEditedQuote(id) {
+	    const idx = quotationHistory.findIndex(q => q.id === id);
+	    if (idx === -1) return;
+	    const quote = quotationHistory[idx];
+
+	    const nameVal = document.getElementById('edit-quote-name').value.trim();
+	    const marginVal = parseFloat(document.getElementById('edit-quote-margin').value);
+	    const discountVal = parseFloat(document.getElementById('edit-quote-discount').value);
+
+	    if (nameVal) quote.name = nameVal;
+	    if (!isNaN(marginVal) && marginVal >= 0) quote.margin = marginVal;
+	    if (!isNaN(discountVal) && discountVal >= 0) quote.discountPercent = discountVal;
+
+	    document.querySelectorAll('[data-edit-wt]').forEach(inp => {
+	        const itemIdx = parseInt(inp.getAttribute('data-edit-wt'), 10);
+	        const wt = parseFloat(inp.value);
+	        if (quote.items[itemIdx]) {
+	            quote.items[itemIdx].weight = isNaN(wt) || wt < 0 ? 0 : wt;
+	        }
+	    });
+
+	    document.querySelectorAll('[data-edit-stone-rate]').forEach(inp => {
+	        const itemIdx = parseInt(inp.getAttribute('data-edit-stone-rate'), 10);
+	        const r = parseFloat(inp.value);
+	        if (quote.items[itemIdx]) {
+	            quote.items[itemIdx].manualPrice = isNaN(r) || r < 0 ? 0 : r;
+	        }
+	    });
+
+	    quote.total = computeQuoteTotal(quote);
+	    localStorage.setItem('ejpc_quotations', JSON.stringify(quotationHistory));
+	    renderHistory();
+	    showQuoteDetails(id);
+	    showToast("Quotation Updated");
+	}
 
         function closeQuoteDetails() { document.getElementById('quote-details-modal').classList.remove('active'); }
 
@@ -3428,6 +3535,26 @@
 	        localStorage.setItem('ejpc_quotations', JSON.stringify(quotationHistory));
 	        renderHistory();
 	    }
+	}
+
+	let editingQuoteId = null;
+
+	function computeQuoteTotal(quote) {
+	    const quoteHasStones = quote.items.some(i => i.type === 'stone' && i.weight > 0);
+	    const isQuoteMetalsOnly = quote.items.some(i => i.type === 'metal' && i.weight > 0) && !quoteHasStones;
+	    const margin = parseFloat(quote.margin) || 0;
+	    const discountPct = parseFloat(quote.discountPercent) || 0;
+	    let grossTotal = 0;
+	    quote.items.forEach(item => {
+	        if (!item.weight || item.weight <= 0) return;
+	        const rate = getEffectiveRateForItem(item, isQuoteMetalsOnly);
+	        const unitPrice = item.type === 'stone' ? (parseFloat(item.manualPrice) || 0) : (rate ? (parseFloat(rate.price) || 0) : 0);
+	        if (item.type === 'stone' && unitPrice <= 0) return;
+	        const cost = item.weight * unitPrice;
+	        grossTotal += cost * (1 + margin / 100);
+	    });
+	    const afterDiscount = grossTotal * (1 - discountPct / 100);
+	    return afterDiscount.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 	}
 
 	function loadQuotation(id) {
