@@ -758,7 +758,7 @@
 	<div id="history-modal" class="modal fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-80 backdrop-blur-sm p-4">
 	    <div class="modal-content glass-panel w-full max-w-md h-[80vh] rounded-2xl flex flex-col shadow-2xl border-green-500">
 	        <div class="flex justify-between items-center p-4 pb-0.5 border-gray-700">
-		<div><h2 class="text-2xl text-white font-bold">Quotations</h2></div>
+		<div><h2 class="text-2xl text-white font-bold">Saved Quotations</h2></div>
 	            <button onclick="clearHistory()" class="bg-red-600 hover:bg-red-700 text-white px-3 py-1.5 rounded-md shadow-lg text-[10px] font-bold tracking-wider transition-transform active:scale-95 flex items-center justify-center" style="color: white !important;" title="Delete All History">
                         Clear ALL
                     </button>
@@ -3119,11 +3119,11 @@
                 text += `\nEst. in ${globalTargetCode} : ${Math.ceil(convertedAmt).toLocaleString('en-US', {style: 'currency', currency: globalTargetCode, minimumFractionDigits: 0, maximumFractionDigits: 0}).replace(/([^\d\s])(\d)/, '$1 $2')}`;
             }	
             tempShareString = text;
+	    const enteredName = prompt("Share Item Name:", "");
             let finalText = tempShareString;
-	    if (confirm("Share with an item name?")) {
-	        const enteredName = prompt("Enter Item Name:", "");
-	        if (enteredName && enteredName.trim() !== "") {
-	            const cleanName = enteredName.trim();
+	    if (enteredName !== null) {
+	        const cleanName = enteredName.trim();
+		if (cleanName !== "") {
 	            finalText = `${cleanName}\n\n${tempShareString}`;
 	        }
 	    }
@@ -3176,7 +3176,7 @@
 	    const count = quotationHistory.length + 1;
 	    const defaultName = `Quote #${count}`;  // Generate Default Name (e.g. Quote #1)
 	    const enteredName = prompt("Enter Saved Quotation Name:", "");
-	    const quoteName = enteredName.trim() !== "" ? enteredName.trim() : defaultName;
+	    const quoteName = (enteredName || "").trim() || defaultName;
 	    const totalEl = document.getElementById('display-total-price');
 	    const totalVal = totalEl ? totalEl.innerText : "0.00";
 	    const quote = {
