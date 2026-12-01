@@ -3300,7 +3300,7 @@
 	        const div = document.createElement('div');
 	        div.className = "bg-gray-800/50 quote-card border border-gray-700 p-1.5 rounded-xl flex items-center gap-3 hover:border-yellow-500/50 transition-colors group animate-[slideIn_0.2s_ease-out]";
 	        div.innerHTML = `
-	            <div class="flex-grow cursor-pointer min-w-0 select-none" id="quote-card-${q.id}">
+	            <div onclick="loadQuotation(${q.id})" class="flex-grow cursor-pointer min-w-0 select-none">
                         <div class="flex justify-between items-start gap-2">
                             <div class="text-white font-bold text-base leading-tight whitespace-normal break-words flex-1 min-w-0" title="${displayName}">${displayName}</div>
                             <div class="text-yellow-500 font-mono text-sm whitespace-nowrap flex-none pt-0.5">₹${q.total}</div>
@@ -3308,56 +3308,19 @@
 	                <div class="text-[10px] text-gray-500 mt-1 truncate">
 	                    ${q.date} • ${metalCount}M / ${stoneCount}S
 	                </div>
-			<div class="text-[9px] text-blue-400 mt-0.5 italic">
-	                    Hold to view details
-	                </div>
 	            </div>
 	            <div class="flex flex-col gap-1 border-l border-gray-700 pl-2 flex-none">
-	                <button onclick="editQuotationName(event, ${q.id})" class="text-gray-500 hover:text-blue-400 p-2 rounded hover:bg-white/5 transition-colors" title="Rename">
-	                    <i class="fas fa-pen text-xs"></i>
+	                <button onclick="event.stopPropagation(); showQuoteDetails(${q.id})" class="text-gray-500 hover:text-blue-400 p-2 rounded hover:bg-white/5 transition-colors" title="Show Quote Details">
+	                    <i class="fas fa-circle-info text-xs"></i>
 	                </button>
-	                <button onclick="deleteQuotation(event, ${q.id})" class="text-gray-500 hover:text-red-500 p-2 rounded hover:bg-white/5 transition-colors" title="Delete">
+	                <button onclick="deleteQuotation(event, ${q.id})" class="text-gray-500 hover:text-red-500 p-2 rounded hover:bg-white/5 transition-colors" title="Delete Quote">
 	                    <i class="fas fa-trash text-xs"></i>
 	                </button>
 	            </div>
 	        `;
 	        list.appendChild(div);
-		const target = div.querySelector(`#quote-card-${q.id}`);
-	        attachLongPressLogic(target, q.id);
 	    });
 	}
-
-	    function attachLongPressLogic(element, id) {
-	        let timer;
-	        let isLongPress = false;
-	        const start = (e) => {	        
-	            if (e.type === 'mousedown' && e.button !== 0) return;    // Only left click or touch            
-	            isLongPress = false;
-	            timer = setTimeout(() => {
-	                isLongPress = true;
-	                if (navigator.vibrate) navigator.vibrate([50, 30, 50]); // Distinct vibration feedback
-	                showQuoteDetails(id);
-	            }, 1500);
-	        };
-	        const end = (e) => {
-	            clearTimeout(timer);
-	        };
-	        const click = (e) => {
-	            if (isLongPress) {	            
-	                e.preventDefault();
-	                e.stopPropagation();
-	            } else {	            
-	                loadQuotation(id);
-	            }
-	        };
-	        element.addEventListener('touchstart', start, { passive: true });
-	        element.addEventListener('touchend', end);
-	        element.addEventListener('touchmove', end);        
-	        element.addEventListener('mousedown', start);
-	        element.addEventListener('mouseup', end);
-	        element.addEventListener('mouseleave', end);        
-	        element.addEventListener('click', click);
-	    }
 
 	    function showQuoteDetails(id) {
 		editingQuoteId = null;
@@ -3402,13 +3365,16 @@
 	        html += `</div>`;
 		const discountPercent = quote.discountPercent || 0;
 	        const discountAmount = grossTotal * (discountPercent / 100);
+		const discountRowHtml = discountPercent > 0 ? `
+		    <div class="flex justify-between text-xs text-gray-400">
+		        <span>Discount (${discountPercent}%)</span>
+		        <span class="text-green-400">-₹${discountAmount.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
+		    </div>
+		` : '';
 	        html += `
 	            <div class="flex flex-col gap-1">
+	                ${discountRowHtml}
 	                <div class="flex justify-between text-xs text-gray-400">
-	                    <span>Discount (${discountPercent}%)</span>
-	                    <span class="text-green-400">-₹${discountAmount.toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</span>
-	                </div>
-	                 <div class="flex justify-between text-xs text-gray-400">
 	                    <span>Margin %</span>
 	                    <span>${quote.margin} %</span>
 	                </div>
@@ -3457,7 +3423,7 @@
 	    content.innerHTML = `
 	        <div class="space-y-3">
 	            <div class="flex justify-between items-center">
-	                <span class="text-white font-bold text-base">Edit Quote</span>
+	                <span class="text-white font-bold text-base">Edit Quote Details</span>
 			<div class="flex justify-between items-center gap-4">
 	                    <button onclick="showQuoteDetails(${quote.id})" class="text-xs text-gray-400 hover:text-white font-bold py-2 uppercase tracking-wider">Cancel</button>
 			    <button onclick="saveEditedQuote(${quote.id})" class="w-16 bg-green-600 hover:bg-green-500 text-white font-bold py-2 rounded-lg text-xs uppercase tracking-wider transition-colors">Save</button>
@@ -3467,13 +3433,13 @@
 	                <label class="text-[10px] text-gray-400 uppercase block mb-1">Quote Name</label>
 	                <input type="text" id="edit-quote-name" value="${(quote.name || '').replace(/"/g, '&quot;')}" class="w-full bg-gray-900 border border-gray-600 rounded-xl px-2.5 py-1.5 text-sm text-white focus:border-yellow-500 focus:outline-none">
 	            </div>
-	            <div class="grid grid-cols-2 gap-6">
-	                <div>
-	                    <label class="text-[10px] text-gray-400 uppercase block mb-1">Margin %</label>
+	            <div class="grid grid-cols-2 gap-8">
+	                <div class="flex justify-between items-center gap-1">
+	                    <label class="text-[10px] text-gray-400 uppercase block">Margin %</label>
 	                    <input type="number" id="edit-quote-margin" min="0" max="99.99" step="any" value="${quote.margin ?? 0}" class="w-1/2 bg-gray-900 border border-gray-600 rounded-xl px-2.5 py-1.5 text-sm text-center text-white focus:border-yellow-500 focus:outline-none">
 	                </div>
-	                <div>
-	                    <label class="text-[10px] text-gray-400 uppercase block mb-1">Discount %</label>
+	                <div class="flex justify-between items-center gap-1">
+	                    <label class="text-[10px] text-gray-400 uppercase block">Discount %</label>
 	                    <input type="number" id="edit-quote-discount" min="0" max="100" step="any" value="${quote.discountPercent ?? 0}" class="w-1/2 bg-gray-900 border border-gray-600 rounded-xl px-2.5 py-1.5 text-sm text-center text-white focus:border-yellow-500 focus:outline-none">
 	                </div>
 	            </div>
@@ -3517,18 +3483,6 @@
 	}
 
         function closeQuoteDetails() { document.getElementById('quote-details-modal').classList.remove('active'); }
-
-	function editQuotationName(e, id) {
-	    e.stopPropagation(); 
-	    const quote = quotationHistory.find(q => q.id === id);
-	    if(!quote) return;
-	    const newName = prompt("Enter new name:", quote.name);    
-	    if(newName && newName.trim() !== "") {
-	        quote.name = newName.trim();
-	        localStorage.setItem('ejpc_quotations', JSON.stringify(quotationHistory));
-	        renderHistory();
-	    }
-	}
 
 	let editingQuoteId = null;
 
@@ -3588,7 +3542,10 @@
 
 	function deleteQuotation(e, id) {
 	    e.stopPropagation();
-	    if(confirm("Delete this saved quote?")) {
+	    const quote = quotationHistory.find(q => q.id === id);
+	    if (!quote) return;
+	    const label = quote.name || quote.date || "this saved quote";
+	    if(confirm('Delete "${label}"?')) {
 	        quotationHistory = quotationHistory.filter(q => q.id !== id);
 	        localStorage.setItem('ejpc_quotations', JSON.stringify(quotationHistory));
 	        renderHistory();
@@ -3596,7 +3553,7 @@
 	}
 
 	function clearHistory() {
-	    if(confirm("Delete ALL history? This cannot be undone.")) {
+	    if(confirm("Delete ALL quotes? This cannot be undone.")) {
 	        quotationHistory = [];
 	        localStorage.setItem('ejpc_quotations', "[]");
 	        renderHistory();
