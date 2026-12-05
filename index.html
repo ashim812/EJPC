@@ -650,7 +650,8 @@
                 </button>
             </div>
 	    <div class="text-md text-yellow-500 font-mono font-bold text-center"><span id="margin-profit"></span> <span id="margin-profit-pct" class="text-xs"></span></div>
-            <div class="text-xs text-indigo-500 font-mono text-center">(Wstg. + MC) % : <span id="making-charge-pct" class="font-bold"></span></div>
+	    <div class="text-sm text-gray-500 font-mono font-bold text-center">Mk↑: <span id="markup-pct" class="font-bold"></span></div>
+            <div class="text-xs text-indigo-500 font-mono text-center">(Wstg + MC)%: <span id="making-charge-pct" class="font-bold"></span></div>
         </div>
 
         <div id="margin-edit-view" class="p-3 flex flex-col gap-0.5 hidden">          
@@ -1456,7 +1457,7 @@
 	    let num = parseFloat(val);
 	    if (isNaN(num)) num = 0;
 	    if (num < 0) num = 0;
-	    if (num > 99.99) num = 99.99;
+	    if (num > 99) num = 99;
 	    const { hMargin, lMargin } = getEffectiveMetalRateAndMargins();
 	    if (num === hMargin) {
 	        marginType = 'H';
@@ -1553,6 +1554,7 @@
 	function updateMarginProfit() {
 	    const profitEl = document.getElementById('margin-profit');
 	    const pctEl = document.getElementById('margin-profit-pct');
+	    const markupPctEl = document.getElementById('markup-pct');
 	    const makingChargePctEl = document.getElementById('making-charge-pct');
 	    let baseTotal = 0;
 	    let metalCost = 0;
@@ -1597,16 +1599,19 @@
 	        runningTotal = Math.round(runningTotal / mode) * mode;
 	    }
 	    const profitAmt = (runningTotal - taxAmount) - baseTotal;
+	    const profitPct = (profitAmt / (runningTotal - taxAmount)) * 100;
+	    const markupPct = (profitAmt / baseTotal) * 100;
 	    const makingCharge = metalMarginTotal - metalCost;
 	    const totalWithmarginOnly = calculateTotalWithMargin();
 	    const makingChargePct = (makingCharge / totalWithmarginOnly) * 100;
 	    profitEl.innerText = `${profitAmt.toLocaleString('en-IN', {minimumFractionDigits: 0, maximumFractionDigits: 0})}`;
 	    if (baseTotal > 0) {
-	        const profitPct = (profitAmt / (runningTotal - taxAmount)) * 100;
 	        pctEl.innerText = `(${profitPct.toFixed(2)}%)`;
+	        markupPctEl.innerText = `${markupPct.toFixed(2)}%`;
 		makingChargePctEl.innerText = `${makingChargePct.toFixed(2)}%`;
 	    } else {
 	        pctEl.innerText = `(0.00%)`;
+		markupPctEl.innerText = `0.00%`;
 		makingChargePctEl.innerText = `0.00%`;
 	    }
 	}
@@ -3408,7 +3413,7 @@
 	            <div class="grid grid-cols-2 gap-8">
 	                <div class="flex justify-between items-center gap-1">
 	                    <label class="text-[10px] text-gray-400 uppercase block">Margin %</label>
-	                    <input type="number" id="edit-quote-margin" min="0" max="99.99" step="any" value="${quote.margin ?? 0}" class="w-1/2 bg-gray-900 border border-gray-600 rounded-full px-2.5 py-1.5 text-sm text-center text-white focus:border-yellow-500 focus:outline-none">
+	                    <input type="number" id="edit-quote-margin" min="0" max="99" step="any" value="${quote.margin ?? 0}" class="w-1/2 bg-gray-900 border border-gray-600 rounded-full px-2.5 py-1.5 text-sm text-center text-white focus:border-yellow-500 focus:outline-none">
 	                </div>
 	                <div class="flex justify-between items-center gap-1">
 	                    <label class="text-[10px] text-gray-400 uppercase block">Discount %</label>
