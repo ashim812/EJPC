@@ -636,7 +636,7 @@
                 <button id="margin-edit-btn" onclick="toggleMarginEditView()" class="text-gray-400 hover:text-yellow-400 w-8 h-8 rounded-lg flex items-center justify-center hover:bg-white/5 transition-colors" title="Margin Settings">
                     <i class="fas fa-cog text-xl"></i>
                 </button>
-                <button id="margin-sync-btn" onclick="syncMargins()" class="hidden bg-indigo-600 hover:bg-indigo-500 text-white px-2.5 py-1 rounded-full text-xs font-bold transition-colors flex items-center gap-1.5 shadow-md" title="Sync Margins">
+                <button id="margin-sync-btn" onclick="syncMargins(false, true)" class="hidden bg-indigo-600 hover:bg-indigo-500 text-white px-2.5 py-1 rounded-full text-xs font-bold transition-colors flex items-center gap-1.5 shadow-md" title="Sync Margins">
                     <i id="margin-sync-icon" class="fas fa-sync"></i> SYNC
                 </button>
             </div>
@@ -1329,6 +1329,7 @@
             renderSettings();
             renderAddMenus();
             renderShareAddons();
+	    loadCachedMargins();
 	    syncRates(true);
 	    syncMargins(true);
             handleAppShortcuts();
@@ -2295,11 +2296,39 @@
             return Array.from(uniqueMap.values());    // Convert Map values back to array
         }
 
-	async function syncMargins(isAuto = false) {
+	const MARGIN_CACHE_DATA = "ejpc_margin_profiles";
+        const MARGIN_CACHE_TIME = "ejpc_margin_timestamp";
+        const MARGIN_CACHE_SELECTED = "ejpc_margin_selected_name";
+        const MARGIN_CACHE_DURATION = 60 * 60 * 1000; // 1 hour
+
+	function loadCachedMargins() {
+            try {
+                const raw = localStorage.getItem(MARGIN_CACHE_DATA);
+                if (!raw) return false;
+                const parsed = JSON.parse(raw);
+                if (!Array.isArray(parsed) || parsed.length === 0) return false;
+                marginProfiles = parsed;
+                const savedName = localStorage.getItem(MARGIN_CACHE_SELECTED);
+                const idx = savedName ? marginProfiles.findIndex(m => m.name.toLowerCase() === savedName.toLowerCase()) : 0;
+                selectedMarginIndex = idx !== -1 ? idx : 0;
+                applySelectedMarginProfile(selectedMarginIndex);
+                return true;
+            } catch (e) {
+                console.warn("Failed to load cached margins:", e);
+                return false;
+            }
+        }
+
+	async function syncMargins(isAuto = false, force = false) {
             const btn = document.getElementById('margin-sync-btn');
             const icon = document.getElementById('margin-sync-icon');
             if (!MARGINS_DB_URL) {
                 if (!isAuto) showToast("No Margins DB configured.\nPlease contact the Developer.");
+                return;
+            }
+	    const cacheTime = Number(localStorage.getItem(MARGIN_CACHE_TIME) || 0);
+            const cacheFresh = cacheTime > 0 && (Date.now() - cacheTime < MARGIN_CACHE_DURATION);
+            if (isAuto && !force && cacheFresh && marginProfiles.length > 0) {
                 return;
             }
             try {
@@ -2311,19 +2340,22 @@
                 const csvText = await fetchSmart(MARGINS_DB_URL);
                 const parsed = parseMarginsCSV(csvText);
                 if (parsed.length > 0) {
-                    const prevName = marginProfiles[selectedMarginIndex]?.name;
+                    const savedName = localStorage.getItem(MARGIN_CACHE_SELECTED) || marginProfiles[selectedMarginIndex]?.name;
                     marginProfiles = parsed;
-                    const matchIdx = prevName ? marginProfiles.findIndex(m => m.name.toLowerCase() === prevName.toLowerCase()) : 0;
+                    const matchIdx = savedName ? marginProfiles.findIndex(m => m.name.toLowerCase() === savedName.toLowerCase()) : 0;
                     selectedMarginIndex = matchIdx !== -1 ? matchIdx : 0;
+		    localStorage.setItem(MARGIN_CACHE_DATA, JSON.stringify(marginProfiles));
+                    localStorage.setItem(MARGIN_CACHE_TIME, Date.now().toString());
+                    localStorage.setItem(MARGIN_CACHE_SELECTED, marginProfiles[selectedMarginIndex].name);
                     applySelectedMarginProfile(selectedMarginIndex);
                     renderMarginEditRows();
-                    if (!isAuto) showToast(`Synced ${marginProfiles.length} margin profiles!`);
-                } else if (!isAuto) {
-                    showToast("Synced, but no valid margin rows found.");
+                    showToast(isAuto ? `${marginProfiles.length} MProfiles Auto-Synced` : `Synced ${marginProfiles.length} MProfiles!`);
+                } else {
+                    showToast("MProfiles Synced, but no valid rows found.");
                 }
             } catch (error) {
                 console.error("Margin Sync Error:", error);
-                if (!isAuto) showToast("Margin Sync Failed. Please try again.");
+                showToast("Margin Sync Failed. Please try again.");
             } finally {
                 if (btn && icon) {
                     btn.disabled = false;
@@ -2419,6 +2451,7 @@
 
         function selectMarginRow(idx) {
             applySelectedMarginProfile(idx);
+	    if (marginProfiles[idx]) { localStorage.setItem(MARGIN_CACHE_SELECTED, marginProfiles[idx].name); }
             renderMarginEditRows();
             showToast(`${marginProfiles[idx].name} Mode`);
         }
