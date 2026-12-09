@@ -628,7 +628,7 @@
     </div>
 
 <div id="margin-modal" class="modal fixed inset-0 z-[110] flex items-center justify-center bg-black bg-opacity-80 backdrop-blur-sm p-4">
-    <div class="modal-content glass-panel w-60 max-w-xs rounded-2xl flex flex-col shadow-2xl border border-yellow-600">        
+    <div class="modal-content glass-panel w-full max-w-xs rounded-2xl flex flex-col shadow-2xl border border-yellow-600">        
         <div class="flex justify-between items-center p-4 pb-0">
             <h3 id="margin-modal-title" class="text-lg font-bold text-white">Margin %</h3>
             <div class="flex items-center gap-3">
@@ -643,15 +643,17 @@
                     <i class="fas fa-chevron-left text-sm"></i>
                 </button>
                 <div class="flex items-center justify-center px-2">
-                    <input type="number" id="margin-input" class="w-16 bg-transparent text-4xl font-bold text-center focus:outline-none" min="0" oninput="updateMargin(this.value)" onchange="updateMargin(this.value)">
+                    <input type="number" id="margin-input" class="w-full bg-transparent text-4xl font-bold text-center focus:outline-none" min="0" oninput="updateMargin(this.value)" onchange="updateMargin(this.value)">
                 </div>
                 <button onclick="stepMargin(1)" class="w-10 h-10 rounded-lg bg-gray-800 hover:bg-gray-700 text-yellow-400 hover:text-yellow-300 font-bold flex items-center justify-center active:scale-90 transition-all select-none">
                     <i class="fas fa-chevron-right text-sm"></i>
                 </button>
             </div>
-	    <div class="text-md text-yellow-500 font-mono font-bold text-center"><span id="margin-profit"></span> <span id="margin-profit-pct" class="text-xs"></span></div>
-	    <div class="text-sm text-gray-500 font-mono font-bold text-center">Mk↑: <span id="markup-pct" class="font-bold"></span></div>
-            <div class="text-xs text-indigo-500 font-mono text-center">(Wstg + MC)%: <span id="making-charge-pct" class="font-bold"></span></div>
+	    <div class="text-lg text-yellow-500 font-mono font-bold text-center"><span id="margin-profit"></span> <span id="margin-profit-pct" class="text-xs"></span></div>
+	    <div class="flex justify-around item-center gap-10">
+	    	<div class="text-xs text-indigo-500 font-mono text-center">(Wstg + MC)%: <span id="making-charge-pct" class="font-bold text-sm"></span></div>
+		<div class="text-xs text-gray-500 font-mono text-center">Mk↑: <span id="markup-pct" class="font-bold text-sm"></span></div>            	
+	    </div>
         </div>
 
         <div id="margin-edit-view" class="p-3 flex flex-col gap-0.5 hidden">          
@@ -1457,7 +1459,7 @@
 	    let num = parseFloat(val);
 	    if (isNaN(num)) num = 0;
 	    if (num < 0) num = 0;
-	    if (num > 99) num = 99;
+	    if (num > 99.99) num = 99.99;
 	    const { hMargin, lMargin } = getEffectiveMetalRateAndMargins();
 	    if (num === hMargin) {
 	        marginType = 'H';
@@ -3413,7 +3415,7 @@
 	            <div class="grid grid-cols-2 gap-8">
 	                <div class="flex justify-between items-center gap-1">
 	                    <label class="text-[10px] text-gray-400 uppercase block">Margin %</label>
-	                    <input type="number" id="edit-quote-margin" min="0" max="99" step="any" value="${quote.margin ?? 0}" class="w-1/2 bg-gray-900 border border-gray-600 rounded-full px-2.5 py-1.5 text-sm text-center text-white focus:border-yellow-500 focus:outline-none">
+	                    <input type="number" id="edit-quote-margin" min="0" max="99.99" step="any" value="${quote.margin ?? 0}" class="w-1/2 bg-gray-900 border border-gray-600 rounded-full px-2.5 py-1.5 text-sm text-center text-white focus:border-yellow-500 focus:outline-none">
 	                </div>
 	                <div class="flex justify-between items-center gap-1">
 	                    <label class="text-[10px] text-gray-400 uppercase block">Discount %</label>
