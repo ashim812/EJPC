@@ -1214,37 +1214,22 @@
 	let isStealthMode = false;	// STEALTH MODE LOCK
 	function initStealthMode() {
     	    const pill = document.getElementById('summary-header-pill');
-    	    let timer;
-	    let editTimer;
-	    let longPressedEdit = false;  
+    	    let timer;  
     	    const startPress = (e) => {       
-        	if(e.type === 'touchstart') e.stopPropagation();
-		longPressedEdit = false;
-		editTimer = setTimeout(() => {
-		    if (!isStealthMode) {
-		        longPressedEdit = true;
-		        if (navigator.vibrate) navigator.vibrate(60);
-		        openMarginEditModal();
-		    }
-		}, 1500);        
+        	if(e.type === 'touchstart') e.stopPropagation();        
         	timer = setTimeout(() => {
             	    toggleStealthMode();
         	}, 2000);
     	    };    	  
     	    const cancelPress = () => {
         	clearTimeout(timer);
-		clearTimeout(editTimer);
     	    };
-    	    pill.addEventListener('touchstart', startPress, { passive: true });
-	    pill.addEventListener('touchend', cancelPress);
-	    pill.addEventListener('touchcancel', cancelPress);
-	    pill.addEventListener('touchmove', cancelPress);
-	    pill.addEventListener('mousedown', startPress);
-	    pill.addEventListener('mouseup', cancelPress);
-	    pill.addEventListener('mouseleave', cancelPress);
-	    pill.addEventListener('contextmenu', (e) => {
-		if (longPressedEdit) e.preventDefault();
-	    });
+    	    pill.addEventListener('touchstart', startPress, {passive: true});
+    	    pill.addEventListener('touchend', cancelPress);
+    	    pill.addEventListener('touchmove', cancelPress);
+    	    pill.addEventListener('mousedown', startPress);
+    	    pill.addEventListener('mouseup', cancelPress);
+    	    pill.addEventListener('mouseleave', cancelPress);
 	}
 
 	function initLogoLongPress() {
@@ -2471,16 +2456,6 @@
             showToast(`${marginProfiles[idx].name} Mode`);
         }
 
-	function openMarginEditModal() {
-	    const modal = document.getElementById('margin-modal');
-	    if (!modal) return;
-	    if (!modal.classList.contains('active')) {
-	        modal.classList.add('active');
-	    }
-	    setMarginModalMode(true);
-	    syncMarginModalUI();
-	}
-
         function sortMetals(a, b) {        // RENDER ADD MENUS & SORTING (Sorting logic for Metals: Gold > Silver > Others)
             const nameA = a.name.toLowerCase();
             const nameB = b.name.toLowerCase();
@@ -3071,7 +3046,7 @@
 	            const activeProfileName = marginProfiles[selectedMarginIndex]?.name?.trim();
 	            headerPill.textContent = activeProfileName ? `${activeProfileName} Price` : 'Approximate Price';
 	        }
-	    }
+	}
             const container = document.getElementById('summary-content');
             let html = '';
             let total = 0;
