@@ -426,9 +426,7 @@
         body.light .settings-header button:hover { color: #ffffff !important; }
 
         /* Sync & Rates Buttons - Always White Text */
-        #sync-btn, #sync-btn:hover, #prod-action-btn, #prod-action-btn:hover {
-            color: #ffffff !important;
-        }
+        #sync-btn, #sync-btn:hover, #margin-sync-btn, #margin-sync-btn:hover, #prod-action-btn, #prod-action-btn:hover { color: #ffffff !important; }
 
         body.light #summary-modal {
             background-color: rgba(255, 255, 255, 0.96) !important;
@@ -629,14 +627,21 @@
 
 <div id="margin-modal" class="modal fixed inset-0 z-[110] flex items-center justify-center bg-black bg-opacity-80 backdrop-blur-sm p-4">
     <div class="modal-content glass-panel w-full max-w-xs rounded-2xl flex flex-col shadow-2xl border border-yellow-600">        
-        <div class="flex justify-between items-center p-4 pb-0">
+        <div id="margin-modal-header" class="relative flex justify-between items-center p-4 pb-0 min-h-[44px]">
+            <button id="margin-back-btn" onclick="toggleMarginEditView()" class="hidden text-gray-400 hover:text-yellow-400 w-8 h-8 rounded-lg flex items-center justify-center hover:bg-white/5 transition-colors z-10" title="Back">
+                <i class="fas fa-arrow-left text-lg"></i>
+            </button>
             <h3 id="margin-modal-title" class="text-lg font-bold text-white">Margin %</h3>
-            <div class="flex items-center gap-3">
-                <button id="margin-edit-btn" onclick="toggleMarginEditView()" class="text-gray-400 hover:text-yellow-400 w-8 h-8 rounded-lg flex items-center justify-center hover:bg-white/5 transition-colors" title="Edit Margins">
+            <div class="flex items-center gap-2 z-10">
+                <button id="margin-edit-btn" onclick="toggleMarginEditView()" class="text-gray-400 hover:text-yellow-400 w-8 h-8 rounded-lg flex items-center justify-center hover:bg-white/5 transition-colors" title="Margin Settings">
                     <i class="fas fa-cog text-xl"></i>
+                </button>
+                <button id="margin-sync-btn" onclick="syncMargins()" class="hidden bg-indigo-600 hover:bg-indigo-500 text-white px-2.5 py-1 rounded-full text-xs font-bold transition-colors flex items-center gap-1.5 shadow-md" title="Sync Margins">
+                    <i id="margin-sync-icon" class="fas fa-sync"></i> SYNC
                 </button>
             </div>
         </div>
+
         <div id="margin-main-view" class="p-5 flex flex-col items-center gap-4">            
             <div class="flex items-center justify-between w-full bg-gray-900 rounded-xl p-2">
                 <button onclick="stepMargin(-1)" class="w-10 h-10 rounded-lg bg-gray-800 hover:bg-gray-700 text-yellow-400 hover:text-yellow-300 font-bold flex items-center justify-center active:scale-90 transition-all select-none">
@@ -649,33 +654,14 @@
                     <i class="fas fa-chevron-right text-sm"></i>
                 </button>
             </div>
-	    <div class="text-lg text-yellow-500 font-mono font-bold text-center"><span id="margin-profit"></span> <span id="margin-profit-pct" class="text-xs"></span></div>
-	    <div class="flex justify-around item-center gap-10">
-	    	<div class="text-xs text-indigo-500 font-mono text-center">(Wstg + MC)%: <span id="making-charge-pct" class="font-bold text-sm"></span></div>
-		<div class="text-xs text-gray-500 font-mono text-center">Mk↑: <span id="markup-pct" class="font-bold text-sm"></span></div>            	
-	    </div>
+            <div class="text-lg text-yellow-500 font-mono font-bold text-center"><span id="margin-profit"></span> <span id="margin-profit-pct" class="text-xs"></span></div>
+            <div class="flex justify-around item-center gap-10">
+                <div class="text-xs text-indigo-500 font-mono text-center">(Wstg + MC)%: <span id="making-charge-pct" class="font-bold text-sm"></span></div>
+                <div class="text-xs text-gray-500 font-mono text-center">Mk↑: <span id="markup-pct" class="font-bold text-sm"></span></div>            	
+            </div>
         </div>
-
-        <div id="margin-edit-view" class="p-3 flex flex-col gap-0.5 hidden">          
-            <div class="flex justify-between items-center bg-gray-900 rounded-lg p-2">
-                <label class="text-sm font-bold text-violet-400 uppercase">H Margin %</label>
-                <input type="number" id="edit-preset-h-input" class="w-16 bg-gray-800 text-white text-lg rounded text-center border border-gray-600 focus:border-yellow-500 focus:outline-none" min="0">
-            </div>
-            <div class="flex justify-between items-center bg-gray-900 rounded-lg p-2">
-                <label class="text-sm font-bold text-blue-400 uppercase">L Margin %</label>
-                <input type="number" id="edit-preset-l-input" class="w-16 bg-gray-800 text-white text-lg rounded text-center border border-gray-600 focus:border-yellow-500 focus:outline-none" min="0">
-            </div>
-	    <div class="flex justify-between items-center bg-gray-900 rounded-lg p-2">
-	        <label class="text-sm font-bold text-purple-400 uppercase">Plain H %</label>
-	        <input type="number" id="edit-preset-h-plain-input" class="w-16 bg-gray-800 text-white text-lg rounded text-center border border-gray-600 focus:border-yellow-500 focus:outline-none" min="0">
-	    </div>
-	    <div class="flex justify-between items-center bg-gray-900 rounded-lg p-2">
-	        <label class="text-sm font-bold text-teal-400 uppercase">Plain L %</label>
-	        <input type="number" id="edit-preset-l-plain-input" class="w-16 bg-gray-800 text-white text-lg rounded text-center border border-gray-600 focus:border-yellow-500 focus:outline-none" min="0">
-	    </div>
-            <div class="flex justify-center">
-                <button onclick="setMargins()" class="px-3 py-2 rounded-lg text-xs font-bold bg-yellow-500 hover:bg-yellow-400 text-black shadow-md">SET</button>
-            </div>
+        <div id="margin-edit-view" class="p-3 flex flex-col gap-2 hidden max-h-[60vh] overflow-y-auto custom-scroll">
+            <div id="margin-rows-list" class="flex flex-col gap-2"></div>
         </div>
     </div>
 </div>
@@ -1127,8 +1113,10 @@
 	}
 
         let currentFetchedProduct = null;
-	let presetMargins = JSON.parse(localStorage.getItem('ejpc_preset_margins')) || { H: 25, L: 20, H_plain: 10, L_plain: 5 }; // Default Margins
-        let profitMargins = { metal: presetMargins.H, stone: presetMargins.H };
+	let marginProfiles = [];
+        let selectedMarginIndex = 0;
+        let presetMargins = { H: 0, L: 0, H_plain: 0, L_plain: 0 };
+        let profitMargins = { metal: 0, stone: 0 };
 	let marginType = 'H';
         const DEFAULT_RATES = [
             { id: 'm_def_1', name: 'Gold 24K', type: 'metal', price: '' },
@@ -1154,9 +1142,14 @@
 
         // CONFIGURATION
         // RATES DATABASE URL - PASTE YOUR RATES SHEET CSV URL HERE
-        const RATES_DB_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vRNqsuqZA8a-qejlcJWu3ad_F9_TS_1-2OwznvetGZsUWUdANQIfnkiEskSDY393MB-taoW2dHuvYNu/pub?output=csv"; 
+	// It must have columns: Type, Name, Setted, Plain
+        const RATES_DB_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vRNqsuqZA8a-qejlcJWu3ad_F9_TS_1-2OwznvetGZsUWUdANQIfnkiEskSDY393MB-taoW2dHuvYNu/pub?gid=1263980908&single=true&output=csv";
+
+	// MARGINS DATABASE URL - PASTE YOUR MARGINS SHEET CSV URL HERE
+	// It must have columns: MName, SH%, SL%, PH%, PL%
+        const MARGINS_DB_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vRNqsuqZA8a-qejlcJWu3ad_F9_TS_1-2OwznvetGZsUWUdANQIfnkiEskSDY393MB-taoW2dHuvYNu/pub?gid=296357381&single=true&output=csv";
         
-        // PRODUCT DATABASE URL - PASTE YOUR INVENTORY SHEET CSV URL HERE
+        // INVENTORY DATABASE URL - PASTE YOUR INVENTORY SHEET CSV URL HERE
         // It must have columns: Prod ID, Item, Sourcing, Origin, Metal, Net Wt, Dia Wt, Dia Rate, Stone, Stone Wt, Stone Rate, Gross Wt
         const PRODUCT_DB_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vQMTBu_R4YiqvjuYo_m-pi8FyKd0voRh6_RJmLnVVDcAJHjzcni6eF6InH0yULCM7jPly3-l95FSpgX/pub?gid=0&single=true&output=csv";
      
@@ -1337,10 +1330,12 @@
             renderAddMenus();
             renderShareAddons();
 	    syncRates(true);
+	    syncMargins(true);
             handleAppShortcuts();
             setInterval(() => {
-                syncRates(true); 
-            }, 3600000);    // HOURLY AUTO SYNC RATES
+                syncRates(true);
+		syncMargins(true); 
+            }, 3600000);    // HOURLY AUTO SYNC RATES & MARGINS
         }
 
 	function handleAppShortcuts() {
@@ -1418,12 +1413,37 @@
 	    if (!modal) return;
 	    modal.classList.toggle('active');
 	    if (modal.classList.contains('active')) {
-	        document.getElementById('margin-main-view').classList.remove('hidden');
-	        document.getElementById('margin-edit-view').classList.add('hidden');
-	        document.getElementById('margin-modal-title').innerText = 'Margin %';        
+	        setMarginModalMode(false);        
 	        syncMarginModalUI();
 	    }
 	}
+
+	function setMarginModalMode(isEdit) {
+            const mainView = document.getElementById('margin-main-view');
+            const editView = document.getElementById('margin-edit-view');
+            const title = document.getElementById('margin-modal-title');
+            const backBtn = document.getElementById('margin-back-btn');
+            const editBtn = document.getElementById('margin-edit-btn');
+            const syncBtn = document.getElementById('margin-sync-btn');
+            if (isEdit) {
+                mainView.classList.add('hidden');
+                editView.classList.remove('hidden');
+                backBtn.classList.remove('hidden');
+                editBtn.classList.add('hidden');
+                syncBtn.classList.remove('hidden');
+                title.innerText = 'MSettings';
+                title.className = 'text-lg font-bold text-white absolute left-1/2 -translate-x-1/2 pointer-events-none';
+                renderMarginEditRows();
+            } else {
+                editView.classList.add('hidden');
+                mainView.classList.remove('hidden');
+                backBtn.classList.add('hidden');
+                editBtn.classList.remove('hidden');
+                syncBtn.classList.add('hidden');
+                title.innerText = 'Margin %';
+                title.className = 'text-lg font-bold text-white';
+            }
+        }
 
 	function syncMarginModalUI() {
 	    const currentVal = profitMargins.metal;
@@ -1504,38 +1524,8 @@
 	}
 
 	function toggleMarginEditView() {
-	    const mainView = document.getElementById('margin-main-view');
 	    const editView = document.getElementById('margin-edit-view');
-	    const title = document.getElementById('margin-modal-title');    
-	    if (editView.classList.contains('hidden')) {
-	        mainView.classList.add('hidden');
-	        editView.classList.remove('hidden');
-	        title.innerText = 'Edit Margin %';
-	        document.getElementById('edit-preset-h-input').value = presetMargins.H;
-	        document.getElementById('edit-preset-l-input').value = presetMargins.L;
-		document.getElementById('edit-preset-h-plain-input').value = presetMargins.H_plain;
-	        document.getElementById('edit-preset-l-plain-input').value = presetMargins.L_plain;
-	    } else {
-	        editView.classList.add('hidden');
-	        mainView.classList.remove('hidden');
-	        title.innerText = 'Margin %';
-	    }
-	}
-
-	function setMargins() {
-	    let hVal = parseFloat(document.getElementById('edit-preset-h-input').value);
-	    let lVal = parseFloat(document.getElementById('edit-preset-l-input').value);
-	    let hPlainVal = parseFloat(document.getElementById('edit-preset-h-plain-input').value);
-	    let lPlainVal = parseFloat(document.getElementById('edit-preset-l-plain-input').value);
-	    presetMargins.H = hVal;
-	    presetMargins.L = lVal;
-	    presetMargins.H_plain = hPlainVal;
-	    presetMargins.L_plain = lPlainVal;
-	    localStorage.setItem('ejpc_preset_margins', JSON.stringify(presetMargins));
-	    if (marginType === 'H') applyMarginPreset('H');
-	    else if (marginType === 'L') applyMarginPreset('L');    
-	    toggleMarginEditView();
-	    syncMarginModalUI();
+            setMarginModalMode(editView.classList.contains('hidden'));
 	}
 
 	function checkMarginStatus() {
@@ -2303,6 +2293,134 @@
                 }
             }
             return Array.from(uniqueMap.values());    // Convert Map values back to array
+        }
+
+	async function syncMargins(isAuto = false) {
+            const btn = document.getElementById('margin-sync-btn');
+            const icon = document.getElementById('margin-sync-icon');
+            if (!MARGINS_DB_URL) {
+                if (!isAuto) showToast("No Margins DB configured.\nPlease contact the Developer.");
+                return;
+            }
+            try {
+                if (btn && icon && !isAuto) {
+                    btn.disabled = true;
+                    icon.classList.add('spin');
+                    btn.classList.add('opacity-50');
+                }
+                const csvText = await fetchSmart(MARGINS_DB_URL);
+                const parsed = parseMarginsCSV(csvText);
+                if (parsed.length > 0) {
+                    const prevName = marginProfiles[selectedMarginIndex]?.name;
+                    marginProfiles = parsed;
+                    const matchIdx = prevName ? marginProfiles.findIndex(m => m.name.toLowerCase() === prevName.toLowerCase()) : 0;
+                    selectedMarginIndex = matchIdx !== -1 ? matchIdx : 0;
+                    applySelectedMarginProfile(selectedMarginIndex);
+                    renderMarginEditRows();
+                    if (!isAuto) showToast(`Synced ${marginProfiles.length} margin profiles!`);
+                } else if (!isAuto) {
+                    showToast("Synced, but no valid margin rows found.");
+                }
+            } catch (error) {
+                console.error("Margin Sync Error:", error);
+                if (!isAuto) showToast("Margin Sync Failed. Please try again.");
+            } finally {
+                if (btn && icon) {
+                    btn.disabled = false;
+                    icon.classList.remove('spin');
+                    btn.classList.remove('opacity-50');
+                }
+            }
+        }
+
+        function parseMarginsCSV(csvText) {
+            const lines = csvText.trim().split(/\r\n|\n/);
+            if (lines.length < 2) return [];
+            const headers = splitCSVLine(lines[0]).map(h => h.toLowerCase().trim());
+            const nameIdx = headers.indexOf('mname');
+            const shIdx = headers.indexOf('sh%');
+            const slIdx = headers.indexOf('sl%');
+            const phIdx = headers.indexOf('ph%');
+            const plIdx = headers.indexOf('pl%');
+            if (nameIdx === -1 || shIdx === -1 || slIdx === -1 || phIdx === -1 || plIdx === -1) {
+                showToast("Sheet must have 'MName', 'SH%', 'SL%', 'PH%', 'PL%' columns");
+                return [];
+            }
+            const parsePct = (val) => {
+                if (!val) return 0;
+                const num = parseFloat(val.toString().replace(/[^\d.-]/g, ''));
+                return isNaN(num) ? 0 : num;
+            };
+            const profiles = [];
+            for (let i = 1; i < lines.length; i++) {
+                const line = lines[i].trim();
+                if (!line) continue;
+                const row = splitCSVLine(line);
+                const mName = row[nameIdx]?.trim();
+                if (!mName) continue;
+                profiles.push({
+                    name: mName,
+                    H: parsePct(row[shIdx]),
+                    L: parsePct(row[slIdx]),
+                    H_plain: parsePct(row[phIdx]),
+                    L_plain: parsePct(row[plIdx])
+                });
+            }
+            return profiles;
+        }
+
+        function applySelectedMarginProfile(index) {
+            const profile = marginProfiles[index];
+            if (!profile) return;
+            selectedMarginIndex = index;
+            presetMargins = {
+                H: profile.H,
+                L: profile.L,
+                H_plain: profile.H_plain,
+                L_plain: profile.L_plain
+            };
+            const { hMargin, lMargin } = getEffectiveMetalRateAndMargins();
+            if (marginType === 'H') {
+                profitMargins = { metal: hMargin, stone: hMargin };
+            } else if (marginType === 'L') {
+                profitMargins = { metal: lMargin, stone: lMargin };
+            }
+            syncMarginModalUI();
+            checkMarginStatus();
+            generateSummary();
+            updateMarginProfit();
+        }
+
+        function renderMarginEditRows() {
+            const container = document.getElementById('margin-rows-list');
+            if (!container) return;
+            if (marginProfiles.length === 0) {
+                container.innerHTML = `<div class="text-center text-gray-500 text-xs py-4 italic">No margin data synced</div>`;
+                return;
+            }
+            container.innerHTML = marginProfiles.map((m, idx) => {
+                const isSelected = idx === selectedMarginIndex;
+                const borderClass = isSelected ? 'border-yellow-500 bg-gray-800' : 'border-gray-700 bg-gray-900 hover:border-gray-500';
+                return `
+                <div onclick="selectMarginRow(${idx})" class="flex justify-between items-center rounded-lg p-2.5 border ${borderClass} cursor-pointer transition-colors select-none">
+                    <span class="text-sm font-bold text-white truncate pr-2">${m.name}</span>
+                    <div class="flex items-center gap-1.5 text-xs font-mono shrink-0">
+                        <span class="text-violet-400 font-bold" title="H Margin %">${m.H}%</span>
+                        <span class="text-gray-600">/</span>
+                        <span class="text-blue-400 font-bold" title="L Margin %">${m.L}%</span>
+                        <span class="text-gray-600">/</span>
+                        <span class="text-purple-400 font-bold" title="Plain H %">${m.H_plain}%</span>
+                        <span class="text-gray-600">/</span>
+                        <span class="text-teal-400 font-bold" title="Plain L %">${m.L_plain}%</span>
+                    </div>
+                </div>`;
+            }).join('');
+        }
+
+        function selectMarginRow(idx) {
+            applySelectedMarginProfile(idx);
+            renderMarginEditRows();
+            showToast(`${marginProfiles[idx].name} Mode`);
         }
 
         function sortMetals(a, b) {        // RENDER ADD MENUS & SORTING (Sorting logic for Metals: Gold > Silver > Others)
