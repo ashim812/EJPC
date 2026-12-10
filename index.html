@@ -2433,7 +2433,7 @@
 		    applySelectedMarginProfile(selectedMarginIndex);
                     renderMarginEditRows();
 		    renderMarginProfileSelect();
-                    showToast(`Synced ${marginProfiles.length} MProfiles!`);
+                    if(!isAuto) showToast(`Synced ${marginProfiles.length} MProfiles!`);
                 } else {
                     showToast("MProfiles Synced, but no valid rows found.");
                 }
@@ -2518,6 +2518,7 @@
 	    const defaultIdx = getDefaultMarginProfileIndex();
             container.innerHTML = marginProfiles.map((m, idx) => {
                 const isSelected = idx === selectedMarginIndex;
+		const isDefault = idx === defaultIdx;
                 const borderClass = isSelected ? 'border-gray-700 bg-gray-900 hover:border-gray-500' : 'border-yellow-500 bg-gray-800';
 		const defaultBadge = isDefault ? `<span class="absolute top-1 right-1.5 text-[9px] font-extrabold uppercase tracking-wider text-yellow-400 leading-none pointer-events-none select-none">DEFAULT</span>` : '';
                 return `
