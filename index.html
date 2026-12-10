@@ -636,7 +636,7 @@
                 <button id="margin-edit-btn" onclick="toggleMarginEditView()" class="text-gray-400 hover:text-yellow-400 w-8 h-8 rounded-lg flex items-center justify-center hover:bg-white/5 transition-colors" title="Margin Settings">
                     <i class="fas fa-cog text-xl"></i>
                 </button>
-                <button id="margin-sync-btn" onclick="syncMargins(false, true)" class="hidden bg-indigo-600 hover:bg-indigo-500 text-white px-2.5 py-1 rounded-full text-xs font-bold transition-colors flex items-center gap-1.5 shadow-md" title="Sync Margins">
+                <button id="margin-sync-btn" onclick="syncMargins()" class="hidden bg-indigo-600 hover:bg-indigo-500 text-white px-2.5 py-1 rounded-full text-xs font-bold transition-colors flex items-center gap-1.5 shadow-md" title="Sync Margins">
                     <i id="margin-sync-icon" class="fas fa-sync"></i> SYNC
                 </button>
             </div>
@@ -644,20 +644,20 @@
 
         <div id="margin-main-view" class="p-5 flex flex-col items-center gap-4">            
             <div class="flex items-center justify-between w-full bg-gray-900 rounded-xl p-2">
-                <button onclick="stepMargin(-1)" class="w-10 h-10 rounded-lg bg-gray-800 hover:bg-gray-700 text-yellow-400 hover:text-yellow-300 font-bold flex items-center justify-center active:scale-90 transition-all select-none">
+                <button onclick="stepMargin(-1)" class="w-16 h-8 rounded-lg bg-gray-800 hover:bg-gray-700 text-yellow-400 hover:text-yellow-300 font-bold flex items-center justify-center active:scale-90 transition-all select-none">
                     <i class="fas fa-chevron-left text-sm"></i>
                 </button>
                 <div class="flex items-center justify-center px-2">
                     <input type="number" id="margin-input" class="w-full bg-transparent text-4xl font-bold text-center focus:outline-none" min="0" oninput="updateMargin(this.value)" onchange="updateMargin(this.value)">
                 </div>
-                <button onclick="stepMargin(1)" class="w-10 h-10 rounded-lg bg-gray-800 hover:bg-gray-700 text-yellow-400 hover:text-yellow-300 font-bold flex items-center justify-center active:scale-90 transition-all select-none">
+                <button onclick="stepMargin(1)" class="w-16 h-8 rounded-lg bg-gray-800 hover:bg-gray-700 text-yellow-400 hover:text-yellow-300 font-bold flex items-center justify-center active:scale-90 transition-all select-none">
                     <i class="fas fa-chevron-right text-sm"></i>
                 </button>
             </div>
             <div class="text-lg text-yellow-500 font-mono font-bold text-center"><span id="margin-profit"></span> <span id="margin-profit-pct" class="text-xs"></span></div>
             <div class="flex justify-around item-center gap-10">
                 <div class="text-xs text-indigo-500 font-mono text-center">(Wstg + MC)%: <span id="making-charge-pct" class="font-bold text-sm"></span></div>
-                <div class="text-xs text-gray-500 font-mono text-center">Mk↑: <span id="markup-pct" class="font-bold text-sm"></span></div>            	
+                <div class="text-xs text-gray-500 font-mono text-center">[<span id="markup-pct" class="font-bold"></span>]</div>            	
             </div>
         </div>
         <div id="margin-edit-view" class="p-3 flex flex-col gap-2 hidden max-h-[60vh] overflow-y-auto custom-scroll">
@@ -923,8 +923,8 @@
         </div>
     </div>
 
-    <div id="toast" class="fixed bottom-10 left-1/2 transform -translate-x-1/2 bg-gray-800 text-yellow-400 px-6 py-3 rounded-full shadow-2xl border border-yellow-600 transition-all duration-300 opacity-0 translate-y-10 z-[10000] pointer-events-none flex items-center gap-2">
-        <span id="toast-msg">Action Successful</span>
+    <div id="toast" class="fixed bottom-10 left-1/2 transform -translate-x-1/2 w-fit max-w-[calc(100%-2rem)] bg-gray-800 text-yellow-400 px-4 py-3 rounded-2xl shadow-2xl border border-yellow-600 transition-all duration-300 opacity-0 translate-y-10 z-[10000] pointer-events-none flex items-center justify-center gap-2">
+        <span id="toast-msg" class="text-center break-words whitespace-pre-line leading-snug">Action Successful</span>
     </div>
 
     </div> <!-- End of protected-content -->
@@ -1215,10 +1215,13 @@
 	function initStealthMode() {
     	    const pill = document.getElementById('summary-header-pill');
     	    let timer;  
-    	    const startPress = (e) => {       
+    	    const startPress = (e) => {
+		if (!isStealthMode) return;       
         	if(e.type === 'touchstart') e.stopPropagation();        
         	timer = setTimeout(() => {
-            	    toggleStealthMode();
+		    if (isStealthMode) {
+	          	toggleStealthMode();
+		    }
         	}, 2000);
     	    };    	  
     	    const cancelPress = () => {
@@ -1324,14 +1327,13 @@
 	    initStealthMode();
 	    initLogoLongPress();
 	    initMarginBtnLongPress();
-	    loadCachedMargins();             
-	    checkMarginStatus();          
             renderCalculator();
             renderSettings();
             renderAddMenus();
             renderShareAddons();	    
 	    syncRates(true);
 	    syncMargins(true);
+	    checkMarginStatus();
             handleAppShortcuts();
             setInterval(() => {
                 syncRates(true);
@@ -1432,8 +1434,8 @@
                 backBtn.classList.remove('hidden');
                 editBtn.classList.add('hidden');
                 syncBtn.classList.remove('hidden');
-                title.innerText = 'MSettings';
-                title.className = 'text-lg font-bold text-white absolute left-1/2 -translate-x-1/2 pointer-events-none';
+                title.innerText = 'MProfiles';
+                title.className = 'text-lg font-bold text-white absolute left-1/4 -translate-x-1/4 pointer-events-none';
                 renderMarginEditRows();
             } else {
                 editView.classList.add('hidden');
@@ -2296,39 +2298,11 @@
             return Array.from(uniqueMap.values());    // Convert Map values back to array
         }
 
-	const MARGIN_CACHE_DATA = "ejpc_margin_profiles";
-        const MARGIN_CACHE_TIME = "ejpc_margin_timestamp";
-        const MARGIN_CACHE_SELECTED = "ejpc_margin_selected_name";
-        const MARGIN_CACHE_DURATION = 60 * 60 * 1000; // 1 hour
-
-	function loadCachedMargins() {
-            try {
-                const raw = localStorage.getItem(MARGIN_CACHE_DATA);
-                if (!raw) return false;
-                const parsed = JSON.parse(raw);
-                if (!Array.isArray(parsed) || parsed.length === 0) return false;
-                marginProfiles = parsed;
-                const savedName = localStorage.getItem(MARGIN_CACHE_SELECTED);
-                const idx = savedName ? marginProfiles.findIndex(m => m.name.toLowerCase() === savedName.toLowerCase()) : 0;
-                selectedMarginIndex = idx !== -1 ? idx : 0;
-                applySelectedMarginProfile(selectedMarginIndex);
-                return true;
-            } catch (e) {
-                console.warn("Failed to load cached margins:", e);
-                return false;
-            }
-        }
-
-	async function syncMargins(isAuto = false, force = false) {
+	async function syncMargins(isAuto = false) {
             const btn = document.getElementById('margin-sync-btn');
             const icon = document.getElementById('margin-sync-icon');
             if (!MARGINS_DB_URL) {
                 if (!isAuto) showToast("No Margins DB configured.\nPlease contact the Developer.");
-                return;
-            }
-	    const cacheTime = Number(localStorage.getItem(MARGIN_CACHE_TIME) || 0);
-            const cacheFresh = cacheTime > 0 && (Date.now() - cacheTime < MARGIN_CACHE_DURATION);
-            if (isAuto && !force && cacheFresh && marginProfiles.length > 0) {
                 return;
             }
             try {
@@ -2340,14 +2314,11 @@
                 const csvText = await fetchSmart(MARGINS_DB_URL);
                 const parsed = parseMarginsCSV(csvText);
                 if (parsed.length > 0) {
-                    const savedName = localStorage.getItem(MARGIN_CACHE_SELECTED) || marginProfiles[selectedMarginIndex]?.name;
+                    const prevName = marginProfiles[selectedMarginIndex]?.name;
                     marginProfiles = parsed;
-                    const matchIdx = savedName ? marginProfiles.findIndex(m => m.name.toLowerCase() === savedName.toLowerCase()) : 0;
+                    const matchIdx = prevName ? marginProfiles.findIndex(m => m.name.toLowerCase() === prevName.toLowerCase()) : 0;
                     selectedMarginIndex = matchIdx !== -1 ? matchIdx : 0;
-		    localStorage.setItem(MARGIN_CACHE_DATA, JSON.stringify(marginProfiles));
-                    localStorage.setItem(MARGIN_CACHE_TIME, Date.now().toString());
-                    localStorage.setItem(MARGIN_CACHE_SELECTED, marginProfiles[selectedMarginIndex].name);
-                    applySelectedMarginProfile(selectedMarginIndex);
+		    applySelectedMarginProfile(selectedMarginIndex);
                     renderMarginEditRows();
                     showToast(isAuto ? `${marginProfiles.length} MProfiles Auto-Synced` : `Synced ${marginProfiles.length} MProfiles!`);
                 } else {
@@ -2451,9 +2422,8 @@
 
         function selectMarginRow(idx) {
             applySelectedMarginProfile(idx);
-	    if (marginProfiles[idx]) { localStorage.setItem(MARGIN_CACHE_SELECTED, marginProfiles[idx].name); }
             renderMarginEditRows();
-            showToast(`${marginProfiles[idx].name} Mode`);
+            showToast(`${marginProfiles[idx].name} Mode Activated`);
         }
 
         function sortMetals(a, b) {        // RENDER ADD MENUS & SORTING (Sorting logic for Metals: Gold > Silver > Others)
