@@ -474,7 +474,9 @@
 	    text-align: center;
 	    text-align-last: center;
 	    -webkit-tap-highlight-color: transparent;
-	    cursor: pointer;
+	    -webkit-user-select: none !important;
+	    user-select: none !important;
+	    -webkit-touch-callout: none !important;
 	}
 
 	body.light #auth-overlay {
@@ -1132,6 +1134,7 @@
         let presetMargins = { H: 0, L: 0, H_plain: 0, L_plain: 0 };
         let profitMargins = { metal: 0, stone: 0 };
 	let marginType = 'H';
+	const DEFAULT_MPROFILE = 'ejpc_default_mprofile';
         const DEFAULT_RATES = [
             { id: 'm_def_1', name: 'Gold 24K', type: 'metal', price: '' },
             { id: 'm_def_2', name: 'Gold 22K', type: 'metal', price: '' },
@@ -1191,6 +1194,7 @@
 
         let storedRates = JSON.parse(localStorage.getItem('jewelleryRates'));        
         let rates = (storedRates && storedRates.length > 0) ? storedRates : JSON.parse(JSON.stringify(DEFAULT_RATES));
+	let defaultMarginProfileName = localStorage.getItem(DEFAULT_MPROFILE) || '';
         let items = [];
 	let globalExchangeRate = 0;
 	let globalTargetCode = 'USD';
@@ -1348,6 +1352,7 @@
             renderShareAddons();	    
 	    syncRates(true);
 	    syncMargins(true);
+	    applyDefaultMarginProfileOnLoad();
 	    checkMarginStatus();
             handleAppShortcuts();
             setInterval(() => {
@@ -1569,7 +1574,7 @@
 	            // Blur so the native option picker doesn't pop up right after toggling edit view
 	            select.blur();
 	            toggleMarginEditView();
-	        }, 3000);
+	        }, 1500);
 	    };
 	    const cancelPress = () => {
 	        if (timer) {
@@ -1591,6 +1596,37 @@
 	            longPressTriggered = false;
 	        }
 	    });
+	}
+
+	function getDefaultMarginProfileIndex() {
+	    if (!Array.isArray(marginProfiles) || marginProfiles.length === 0) return -1;
+	    if (defaultMarginProfileName) {
+	        const matchedIdx = marginProfiles.findIndex(
+	            (p) => p.name && p.name.toLowerCase() === defaultMarginProfileName.toLowerCase()
+	        );
+	        if (matchedIdx !== -1) return matchedIdx;
+	    }
+	    return 0;	    // Default to the first profile at the top of the sequence when no saved default exists
+	}
+
+	function setDefaultMarginProfile(idx) {
+	    const profile = marginProfiles[idx];
+	    if (!profile) return;
+	    defaultMarginProfileName = profile.name;	    // Only one profile can be default at a time
+	    localStorage.setItem(DEFAULT_MPROFILE, defaultMarginProfileName);
+	    applySelectedMarginProfile(idx);
+	    renderMarginEditRows();
+	    if (typeof renderMarginProfileSelect === 'function') {
+	        renderMarginProfileSelect();
+	    }
+	    if (navigator.vibrate) navigator.vibrate([50, 50]);
+	    showToast(`"${profile.name}" set as Default MProfile`);
+	}
+
+	function applyDefaultMarginProfileOnLoad() {
+	    const defaultIdx = getDefaultMarginProfileIndex();
+	    if (defaultIdx === -1) return;
+	    applySelectedMarginProfile(defaultIdx);
 	}
 
 	function applyMarginPreset(type) {
@@ -2392,12 +2428,12 @@
                 if (parsed.length > 0) {
                     const prevName = marginProfiles[selectedMarginIndex]?.name;
                     marginProfiles = parsed;
-                    const matchIdx = prevName ? marginProfiles.findIndex(m => m.name.toLowerCase() === prevName.toLowerCase()) : 0;
-                    selectedMarginIndex = matchIdx !== -1 ? matchIdx : 0;
+		    const defaultIdx = getDefaultMarginProfileIndex();
+                    selectedMarginIndex =defaultIdx !== -1 ? defaultIdx : 0;
 		    applySelectedMarginProfile(selectedMarginIndex);
                     renderMarginEditRows();
 		    renderMarginProfileSelect();
-                    showToast(isAuto ? `${marginProfiles.length} MProfiles Auto-Synced` : `Synced ${marginProfiles.length} MProfiles!`);
+                    showToast(`Synced ${marginProfiles.length} MProfiles!`);
                 } else {
                     showToast("MProfiles Synced, but no valid rows found.");
                 }
@@ -2479,11 +2515,14 @@
                 container.innerHTML = `<div class="text-center text-gray-500 text-xs py-4 italic">No margin data synced</div>`;
                 return;
             }
+	    const defaultIdx = getDefaultMarginProfileIndex();
             container.innerHTML = marginProfiles.map((m, idx) => {
                 const isSelected = idx === selectedMarginIndex;
                 const borderClass = isSelected ? 'border-gray-700 bg-gray-900 hover:border-gray-500' : 'border-yellow-500 bg-gray-800';
+		const defaultBadge = isDefault ? `<span class="absolute top-1 right-1.5 text-[9px] font-extrabold uppercase tracking-wider text-yellow-400 leading-none pointer-events-none select-none">DEFAULT</span>` : '';
                 return `
-                <div onclick="selectMarginRow(${idx})" class="flex justify-between items-center rounded-lg p-2.5 border ${borderClass} cursor-pointer transition-colors select-none">
+                <div data-margin-row-idx="${idx}" class="relative flex justify-between items-center rounded-lg p-2.5 ${isDefault ? 'pt-3.5' : ''} border ${borderClass} cursor-pointer transition-colors select-none">
+	            ${defaultBadge}
                     <span class="text-sm font-bold text-white truncate pr-2">${m.name}</span>
                     <div class="flex items-center gap-1.5 text-xs font-mono shrink-0">
                         <span class="text-violet-400 font-bold" title="H Margin %">${m.H}%</span>
@@ -2496,6 +2535,42 @@
                     </div>
                 </div>`;
             }).join('');
+	    container.querySelectorAll('[data-margin-row-idx]').forEach((row) => {
+	        const idx = parseInt(row.getAttribute('data-margin-row-idx'), 10);
+	        let pressTimer = null;
+	        let longPressTriggered = false;
+	        const startPress = (e) => {
+	            if (e.type === 'mousedown' && e.button !== 0) return;
+	            clearTimeout(pressTimer);
+	            longPressTriggered = false;
+	            pressTimer = setTimeout(() => {
+	                longPressTriggered = true;
+	                setDefaultMarginProfile(idx);
+	            }, 1000);
+	        };
+	        const cancelPress = () => {
+	            if (pressTimer) {
+	                clearTimeout(pressTimer);
+	                pressTimer = null;
+	            }
+	        };
+	        row.addEventListener('touchstart', startPress, { passive: true });
+	        row.addEventListener('touchend', cancelPress);
+	        row.addEventListener('touchcancel', cancelPress);
+	        row.addEventListener('touchmove', cancelPress);
+	        row.addEventListener('mousedown', startPress);
+	        row.addEventListener('mouseup', cancelPress);
+	        row.addEventListener('mouseleave', cancelPress);
+	        row.addEventListener('click', (e) => {
+	            if (longPressTriggered) {
+	                e.preventDefault();
+	                e.stopPropagation();
+	                longPressTriggered = false;
+	                return;
+	            }
+	            selectMarginRow(idx);
+	        });
+	    });
         }
 
         function selectMarginRow(idx) {
