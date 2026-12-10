@@ -664,7 +664,7 @@
                     <i class="fas fa-chevron-left text-sm"></i>
                 </button>
                 <div class="flex items-center justify-center px-2">
-                    <input type="number" id="margin-input" class="w-full bg-transparent text-4xl font-bold text-center focus:outline-none" min="0" oninput="updateMargin(this.value)" onchange="updateMargin(this.value)">
+                    <input type="text" inputmode="decimal" id="margin-input" class="w-full bg-transparent text-4xl font-bold text-center focus:outline-none" min="0.00" oninput="updateMargin(this.value)" onblur="formatMarginInputField(this)" onchange="updateMargin(this.value)">
                 </div>
                 <button onclick="stepMargin(1)" class="w-16 h-8 rounded-lg bg-gray-800 hover:bg-gray-700 text-yellow-400 hover:text-yellow-300 font-bold flex items-center justify-center active:scale-90 transition-all select-none">
                     <i class="fas fa-chevron-right text-sm"></i>
@@ -1472,7 +1472,7 @@
 	function syncMarginModalUI() {
 	    const currentVal = profitMargins.metal;
 	    const singleInput = document.getElementById('margin-input');
-	    if (singleInput) singleInput.value = currentVal;
+	    if (singleInput) {singleInput.value = formatTwoDigitDecimal(currentVal);}
 	}
 
 	function toggleMarginType() {
@@ -1499,6 +1499,40 @@
             generateSummary();
         }
 
+	function formatTwoDigitDecimal(val) {
+	    let num = parseFloat(val);
+	    if (isNaN(num) || num < 0) num = 0;
+	    if (num > 99.99) num = 99.99;
+	    const fixed = num.toFixed(2);
+	    const [intPart, decPart] = fixed.split('.');
+	    return `${intPart.padStart(2, '0')}.${decPart}`;
+	}
+
+	function handleMarginInput(val) {
+	    let cleaned = String(val).replace(/[^0-9.]/g, '');	    // Allow digits and a single decimal point while typing
+	    const parts = cleaned.split('.');
+	    if (parts.length > 2) {
+	        cleaned = `${parts[0]}.${parts.slice(1).join('')}`;
+	    }
+	    const num = parseFloat(cleaned);
+	    if (!isNaN(num) && num > 99.99) {
+	        updateMargin(99.99);
+	        return;
+	    }
+	    updateMargin(cleaned === '' ? 0 : (isNaN(num) ? 0 : num));
+	    const el = document.getElementById('margin-input');
+	    if (el && el.value !== cleaned) {
+	        el.value = cleaned;
+	    }
+	}
+
+	function formatMarginInputField(input) {
+	    if (!input) return;
+	    const formatted = formatTwoDigitDecimal(input.value);
+	    input.value = formatted;
+	    updateMargin(parseFloat(formatted));
+	}
+
 	function updateMargin(val) {
 	    let num = parseFloat(val);
 	    if (isNaN(num)) num = 0;
@@ -1515,7 +1549,9 @@
 	    profitMargins.metal = num;
 	    profitMargins.stone = num;
 	    const el = document.getElementById('margin-input');
-	    if (el) { el.value = num;}
+	    if (el && document.activeElement !== el) {
+	        el.value = formatTwoDigitDecimal(num);
+	    }
             checkMarginStatus();
 	    generateSummary();
 	    updateMarginProfit();
@@ -1646,6 +1682,12 @@
 	function checkMarginStatus() {
 	    const marginBtn = document.getElementById('margin-type-btn');
 	    if (!marginBtn) return;
+	    if (!Array.isArray(marginProfiles) || marginProfiles.length === 0) {
+	        marginBtn.classList.remove('blink-active');
+	        marginType = 'H';
+	        marginBtn.innerText = 'H';
+	        return;
+	    }
 	    const { hMargin, lMargin } = getEffectiveMetalRateAndMargins();
 	    const isH = profitMargins.metal === hMargin && profitMargins.stone === hMargin;
 	    const isL = profitMargins.metal === lMargin && profitMargins.stone === lMargin;
@@ -1654,7 +1696,7 @@
 	    } else {
                 marginBtn.classList.remove('blink-active');
 	        if (isH) { marginType = 'H'; marginBtn.innerText = 'H'; }
-	        if (isL) { marginType = 'L'; marginBtn.innerText = 'L'; }
+	        else if (isL) { marginType = 'L'; marginBtn.innerText = 'L'; }
 	    }
 	}
 
@@ -2518,7 +2560,7 @@
 	    const defaultIdx = getDefaultMarginProfileIndex();
             container.innerHTML = marginProfiles.map((m, idx) => {
                 const isSelected = idx === selectedMarginIndex;
-		const isDefault = idx === defaultIdx;
+		
                 const borderClass = isSelected ? 'border-gray-700 bg-gray-900 hover:border-gray-500' : 'border-yellow-500 bg-gray-800';
 		const defaultBadge = isDefault ? `<span class="absolute top-1 right-1.5 text-[9px] font-extrabold uppercase tracking-wider text-yellow-400 leading-none pointer-events-none select-none">DEFAULT</span>` : '';
                 return `
